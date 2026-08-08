@@ -116,10 +116,9 @@
       try {
         const arrayBuffer = await file.arrayBuffer();
         
-        // 🎯 核心修复：添加 cMapUrl 和 cMapPacked 支持中文字体渲染
         pdfDocument = await pdfjsLib.getDocument({
           data: arrayBuffer,
-          cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
           cMapPacked: true,
         }).promise;
 
