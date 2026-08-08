@@ -115,7 +115,14 @@
 
       try {
         const arrayBuffer = await file.arrayBuffer();
-        pdfDocument = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        
+        // 🎯 核心修复：添加 cMapUrl 和 cMapPacked 支持中文字体渲染
+        pdfDocument = await pdfjsLib.getDocument({
+          data: arrayBuffer,
+          cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+          cMapPacked: true,
+        }).promise;
+
         const totalPages = pdfDocument.numPages;
         const scale = parseFloat(document.getElementById('scaleSelect').value);
         const isTransparent = document.getElementById('transparentToggle').checked;
@@ -142,7 +149,8 @@
             const g = data[i + 1];
             const b = data[i + 2];
 
-            if (isTransparent && r > 240 && g > 240 && b > 240) {
+            // 🎯 扣白判定：只有 RGB > 250 的纯白背景才扣掉，保护浅色文字/抗锯齿边缘
+            if (isTransparent && r > 250 && g > 250 && b > 250) {
               data[i + 3] = 0;
             } else if (isGrayscale) {
               const gray = 0.299 * r + 0.587 * g + 0.114 * b;
