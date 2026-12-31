@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDF / 图片转透明灰度图工具</title>
+  <title>PDF / 图片 / SVG 转透明灰度图工具</title>
   <link rel="icon" type="image/png" href="https://spx-care.cc/favicon.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -15,7 +15,7 @@
     .brand-title { display: flex; align-items: center; gap: 10px; }
     .brand-logo { width: 28px; height: 28px; border-radius: 6px; box-shadow: 0 0 10px rgba(56, 189, 248, 0.4); }
     h2 { color: #38bdf8; margin: 0; font-weight: 800; font-size: 19px; }
-    .controls-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .controls-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .select-box { background: #0b1329; border: 1px solid #38bdf8; color: #e2e8f0; padding: 6px 10px; border-radius: 6px; font-size: 12.5px; outline: none; cursor: pointer; }
     .checkbox-label { font-size: 12.5px; color: #38bdf8; font-weight: bold; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: rgba(56, 189, 248, 0.1); padding: 5px 10px; border-radius: 6px; border: 1px solid #38bdf8; }
     .upload-area { border: 2px dashed #38bdf8; background: rgba(56, 189, 248, 0.05); border-radius: 10px; padding: 30px; text-align: center; cursor: pointer; transition: all 0.2s ease; margin-bottom: 16px; }
@@ -29,8 +29,8 @@
     .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
     .image-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 10px; transition: transform 0.2s ease; }
     .image-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
-    .img-preview-box { width: 100%; background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0px; border-radius: 4px; padding: 6px; }
-    .image-card img { width: 100%; height: auto; display: block; }
+    .img-preview-box { width: 100%; background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0px; border-radius: 4px; padding: 6px; display: flex; align-items: center; justify-content: center; }
+    .image-card img { max-width: 100%; height: auto; display: block; }
     .card-footer { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #94a3b8; gap: 8px; }
     .card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dl-single-btn { background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 11.5px; flex-shrink: 0; }
@@ -43,15 +43,21 @@
     <div class="header-bar">
       <div class="brand-title">
         <img src="https://spx-care.cc/favicon.png" class="brand-logo" alt="logo" onerror="this.style.display='none'">
-        <h2>PDF / 图片转透明灰度图控制台</h2>
+        <h2>PDF / 图片 / SVG 转透明灰度图控制台</h2>
       </div>
       <div class="controls-group">
         <label class="checkbox-label">
-          <input type="checkbox" id="transparentToggle" checked onchange="reProcess()"> ✨ 扣除纯白背景（透明 PNG）
+          <input type="checkbox" id="transparentToggle" checked onchange="reProcess()"> ✨ 扣除纯白背景
         </label>
         <label class="checkbox-label" style="border-color: #a855f7; color: #c084fc; background: rgba(168, 85, 247, 0.1);">
-          <input type="checkbox" id="grayscaleToggle" checked onchange="reProcess()"> 🔘 转柔和灰度（防眼花）
+          <input type="checkbox" id="grayscaleToggle" checked onchange="reProcess()"> 🔘 转柔和灰度
         </label>
+        <label style="font-size: 12px; color: #94a3b8;">导出格式:</label>
+        <select id="exportFormatSelect" class="select-box" onchange="reProcess()">
+          <option value="png" selected>PNG (透明位图)</option>
+          <option value="svg">SVG (矢量/封装)</option>
+          <option value="ico">ICO (256x256 图标)</option>
+        </select>
         <label style="font-size: 12px; color: #94a3b8;">清晰度/缩放:</label>
         <select id="scaleSelect" class="select-box" onchange="reProcess()">
           <option value="1.0">原图 (1.0x)</option>
@@ -63,16 +69,16 @@
     </div>
     <div class="upload-area" id="dropArea" onclick="document.getElementById('fileInput').click()">
       <div style="font-size: 36px; color: #38bdf8;">🛠️</div>
-      <div style="font-size: 14px; font-weight: bold; margin-top: 8px;">点击或拖拽上传原理图 / PDF / PNG / JPG</div>
-      <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">支持单个 PDF 或多张图片同时拖入，切换右上角参数将实时重新计算展示！</div>
-      <input type="file" id="fileInput" accept="application/pdf,image/png,image/jpeg,image/webp,image/bmp" multiple style="display:none" onchange="handleFiles(this.files)">
+      <div style="font-size: 14px; font-weight: bold; margin-top: 8px;">点击或拖拽上传原理图 / PDF / SVG / PNG / JPG</div>
+      <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">支持单个 PDF 或多张图片/SVG 同时拖入，可自由导出 PNG / SVG / ICO！</div>
+      <input type="file" id="fileInput" accept="application/pdf,image/svg+xml,.svg,image/png,image/jpeg,image/webp,image/bmp" multiple style="display:none" onchange="handleFiles(this.files)">
     </div>
     <div class="progress-bar-container" id="progressContainer">
       <div class="progress-bar" id="progressBar"></div>
     </div>
     <div class="action-bar" id="actionBar">
       <div class="file-info" id="fileInfo">已加载文件</div>
-      <button class="btn" id="zipBtn" onclick="downloadAllZip()">📦 打包下载透明灰度 PNG (ZIP)</button>
+      <button class="btn" id="zipBtn" onclick="downloadAllZip()">📦 打包下载 (ZIP)</button>
     </div>
     <div class="image-grid" id="imageGrid"></div>
   </div>
@@ -98,6 +104,10 @@
       }
     }
 
+    function isSvgFile(file) {
+      return file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
+    }
+
     // 统一的像素处理：扣纯白 + 转灰度
     function processCanvasPixels(context, width, height, isTransparent, isGrayscale) {
       const imgData = context.getImageData(0, 0, width, height);
@@ -108,7 +118,6 @@
         const g = data[i + 1];
         const b = data[i + 2];
 
-        // 🎯 扣白判定：只有 RGB > 250 的纯白背景才扣掉，保护浅色文字/抗锯齿边缘
         if (isTransparent && r > 250 && g > 250 && b > 250) {
           data[i + 3] = 0;
         } else if (isGrayscale) {
@@ -121,7 +130,7 @@
       context.putImageData(imgData, 0, 0);
     }
 
-    // 读取单张图片文件为 Image 对象
+    // 读取普通图片文件为 Image 对象
     function loadImageFromFile(file) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
@@ -138,15 +147,182 @@
       });
     }
 
+    // 解析 SVG 文本，补全宽高及命名空间，确保 Canvas 渲染不为空白
+    function normalizeSvgText(svgText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgText, 'image/svg+xml');
+      const svgEl = doc.querySelector('svg');
+      if (!svgEl) throw new Error('无效的 SVG 文件');
+
+      if (!svgEl.getAttribute('xmlns')) {
+        svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      }
+
+      let w = parseFloat(svgEl.getAttribute('width'));
+      let h = parseFloat(svgEl.getAttribute('height'));
+      const viewBox = svgEl.getAttribute('viewBox');
+
+      if ((!w || !h) && viewBox) {
+        const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+        if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+          w = parts[2];
+          h = parts[3];
+        }
+      }
+
+      if (!w || !h) {
+        w = 512;
+        h = 512;
+        if (!viewBox) svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      }
+
+      svgEl.setAttribute('width', w);
+      svgEl.setAttribute('height', h);
+
+      const serializer = new XMLSerializer();
+      return { text: serializer.serializeToString(svgEl), width: w, height: h };
+    }
+
+    // 为纯矢量 SVG 附加可选的灰度滤镜
+    function applyGrayscaleFilterToSvg(svgText, isGrayscale) {
+      if (!isGrayscale) return svgText;
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgText, 'image/svg+xml');
+      const svgEl = doc.querySelector('svg');
+      if (!svgEl) return svgText;
+
+      const ns = 'http://www.w3.org/2000/svg';
+      let defs = svgEl.querySelector('defs');
+      if (!defs) {
+        defs = doc.createElementNS(ns, 'defs');
+        svgEl.insertBefore(defs, svgEl.firstChild);
+      }
+      const filterId = 'spx-gray-filter';
+      const oldFilter = doc.getElementById(filterId);
+      if (oldFilter) oldFilter.remove();
+
+      const filter = doc.createElementNS(ns, 'filter');
+      filter.setAttribute('id', filterId);
+      const colorMatrix = doc.createElementNS(ns, 'feColorMatrix');
+      colorMatrix.setAttribute('type', 'saturate');
+      colorMatrix.setAttribute('values', '0');
+      filter.appendChild(colorMatrix);
+      defs.appendChild(filter);
+
+      const g = doc.createElementNS(ns, 'g');
+      g.setAttribute('filter', `url(#${filterId})`);
+      Array.from(svgEl.childNodes).forEach(node => {
+        if (node !== defs) g.appendChild(node);
+      });
+      svgEl.appendChild(g);
+
+      return new XMLSerializer().serializeToString(svgEl);
+    }
+
+    // 将 SVG 文本加载为 Image 以便光栅化到 Canvas
+    function loadImageFromSvgText(svgText) {
+      return new Promise((resolve, reject) => {
+        const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    // 将任意 Canvas 转为标准 256x256 PNG-in-ICO Blob
+    async function canvasToIcoBlob(sourceCanvas, maxSize = 256) {
+      const icoCanvas = document.createElement('canvas');
+      icoCanvas.width = maxSize;
+      icoCanvas.height = maxSize;
+      const ctx = icoCanvas.getContext('2d');
+
+      // 等比缩放居中绘制，保留透明边距
+      const ratio = Math.min(maxSize / sourceCanvas.width, maxSize / sourceCanvas.height);
+      const drawW = Math.max(1, Math.round(sourceCanvas.width * ratio));
+      const drawH = Math.max(1, Math.round(sourceCanvas.height * ratio));
+      const offsetX = Math.round((maxSize - drawW) / 2);
+      const offsetY = Math.round((maxSize - drawH) / 2);
+      ctx.drawImage(sourceCanvas, offsetX, offsetY, drawW, drawH);
+
+      const pngBlob = await new Promise(resolve => icoCanvas.toBlob(resolve, 'image/png'));
+      const pngBuffer = await pngBlob.arrayBuffer();
+      const pngBytes = new Uint8Array(pngBuffer);
+
+      // 构建 ICO 文件头 (6 字节) + 目录项 (16 字节) + PNG 数据
+      const icoBuffer = new ArrayBuffer(6 + 16 + pngBytes.length);
+      const view = new DataView(icoBuffer);
+
+      // ICONDIR
+      view.setUint16(0, 0, true); // Reserved
+      view.setUint16(2, 1, true); // Type: 1 = ICO
+      view.setUint16(4, 1, true); // Count: 1 image
+
+      // ICONDIRENTRY
+      view.setUint8(6, maxSize >= 256 ? 0 : maxSize);  // Width (0 表示 256)
+      view.setUint8(7, maxSize >= 256 ? 0 : maxSize);  // Height (0 表示 256)
+      view.setUint8(8, 0);   // Color palette
+      view.setUint8(9, 0);   // Reserved
+      view.setUint16(10, 1, true); // Color planes
+      view.setUint16(12, 32, true); // Bits per pixel
+      view.setUint32(14, pngBytes.length, true); // Image size
+      view.setUint32(18, 22, true); // Offset to image data
+
+      new Uint8Array(icoBuffer, 22).set(pngBytes);
+      return new Blob([icoBuffer], { type: 'image/x-icon' });
+    }
+
+    // 统一根据目标导出格式打包结果
+    async function buildOutputItem({ canvas, fileBaseName, pageSuffix, displayLabel, exportFormat, rawSvgText, isGrayscale }) {
+      const ext = exportFormat;
+      const outName = `${fileBaseName}${pageSuffix}.${ext}`;
+      let blob;
+      let previewUrl;
+
+      if (exportFormat === 'png') {
+        previewUrl = canvas.toDataURL('image/png', 0.95);
+        blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 0.95));
+      } else if (exportFormat === 'svg') {
+        let finalSvg;
+        if (rawSvgText) {
+          finalSvg = applyGrayscaleFilterToSvg(rawSvgText, isGrayscale);
+        } else {
+          const pngDataUrl = canvas.toDataURL('image/png', 0.95);
+          finalSvg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}">\n  <image href="${pngDataUrl}" width="${canvas.width}" height="${canvas.height}"/>\n</svg>`;
+        }
+        blob = new Blob([finalSvg], { type: 'image/svg+xml;charset=utf-8' });
+        previewUrl = URL.createObjectURL(blob);
+      } else if (exportFormat === 'ico') {
+        blob = await canvasToIcoBlob(canvas, 256);
+        previewUrl = URL.createObjectURL(blob);
+      }
+
+      return { name: outName, blob, previewUrl, displayLabel, ext };
+    }
+
     async function handleFiles(fileList) {
       const files = Array.from(fileList).filter(f =>
-        f.type === 'application/pdf' || f.type.startsWith('image/')
+        f.type === 'application/pdf' || f.type.startsWith('image/') || isSvgFile(f)
       );
 
       if (files.length === 0) {
-        showToast('⚠️ 请上传有效的 PDF 或 PNG/JPG 图片！');
+        showToast('⚠️ 请上传有效的 PDF、SVG 或 PNG/JPG 图片！');
         return;
       }
+
+      // 释放旧的 Blob URL 防止内存泄漏
+      convertedImages.forEach(item => {
+        if (item.previewUrl && item.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(item.previewUrl);
+        }
+      });
 
       currentFileList = files;
       convertedImages = [];
@@ -161,15 +337,13 @@
       const scale = parseFloat(document.getElementById('scaleSelect').value);
       const isTransparent = document.getElementById('transparentToggle').checked;
       const isGrayscale = document.getElementById('grayscaleToggle').checked;
-      const format = 'image/png';
+      const exportFormat = document.getElementById('exportFormatSelect').value;
 
-      // 如果只有单个 PDF，沿用原文件名；多个文件则统一命名
       currentBaseName = files.length === 1
         ? files[0].name.replace(/\.[^/.]+$/, "")
         : "批量处理图片";
 
       try {
-        // 先判断第一个文件是不是 PDF（支持单 PDF 或多张图片混合/批量）
         let totalUnits = files.length;
         let processedUnits = 0;
 
@@ -185,61 +359,97 @@
             }).promise;
 
             const totalPages = pdfDocument.numPages;
-            // 把 PDF 的页数算进总进度
             totalUnits += (totalPages - 1);
 
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
               const page = await pdfDocument.getPage(pageNum);
-              const viewport = page.getViewport({ scale: scale });
+              const viewport = page.getViewport({ scale });
               const canvas = document.createElement('canvas');
               const context = canvas.getContext('2d');
               canvas.width = viewport.width;
               canvas.height = viewport.height;
 
-              await page.render({ canvasContext: context, viewport: viewport }).promise;
+              await page.render({ canvasContext: context, viewport }).promise;
               processCanvasPixels(context, canvas.width, canvas.height, isTransparent, isGrayscale);
 
-              const dataUrl = canvas.toDataURL(format, 0.95);
-              const blob = await new Promise(resolve => canvas.toBlob(resolve, format, 0.95));
-              const outName = `${fileBaseName}_第${pageNum}页.png`;
-              const displayLabel = files.length > 1 ? `${fileBaseName} (P${pageNum})` : `第 ${pageNum} 页`;
-
-              convertedImages.push({ name: outName, blob, dataUrl });
-              renderImageCard(displayLabel, dataUrl, outName);
+              const item = await buildOutputItem({
+                canvas,
+                fileBaseName,
+                pageSuffix: `_第${pageNum}页`,
+                displayLabel: files.length > 1 ? `${fileBaseName} (P${pageNum})` : `第 ${pageNum} 页`,
+                exportFormat,
+                rawSvgText: null,
+                isGrayscale
+              });
+              convertedImages.push(item);
+              renderImageCard(item);
 
               processedUnits++;
               progressBar.style.width = Math.round((processedUnits / totalUnits) * 100) + '%';
             }
+          } else if (isSvgFile(file)) {
+            const rawText = await file.text();
+            const { text: normalizedSvg, width, height } = normalizeSvgText(rawText);
+            const img = await loadImageFromSvgText(normalizedSvg);
+
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = Math.max(1, Math.round(width * scale));
+            canvas.height = Math.max(1, Math.round(height * scale));
+            context.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            processCanvasPixels(context, canvas.width, canvas.height, isTransparent, isGrayscale);
+
+            const item = await buildOutputItem({
+              canvas,
+              fileBaseName,
+              pageSuffix: '_转换',
+              displayLabel: file.name,
+              exportFormat,
+              rawSvgText: normalizedSvg,
+              isGrayscale
+            });
+            convertedImages.push(item);
+            renderImageCard(item);
+
+            processedUnits++;
+            progressBar.style.width = Math.round((processedUnits / totalUnits) * 100) + '%';
           } else if (file.type.startsWith('image/')) {
             const img = await loadImageFromFile(file);
             const canvas = document.createElement('canvas');
             const context = canvas.getContext('2d');
 
-            // 按清晰度选项缩放（若图片本身很大，可切换右上角为 "原图 1.0x"）
             canvas.width = Math.round(img.naturalWidth * scale);
             canvas.height = Math.round(img.naturalHeight * scale);
             context.drawImage(img, 0, 0, canvas.width, canvas.height);
 
             processCanvasPixels(context, canvas.width, canvas.height, isTransparent, isGrayscale);
 
-            const dataUrl = canvas.toDataURL(format, 0.95);
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, format, 0.95));
-            const outName = `${fileBaseName}_透明灰度.png`;
-
-            convertedImages.push({ name: outName, blob, dataUrl });
-            renderImageCard(file.name, dataUrl, outName);
+            const item = await buildOutputItem({
+              canvas,
+              fileBaseName,
+              pageSuffix: '_透明灰度',
+              displayLabel: file.name,
+              exportFormat,
+              rawSvgText: null,
+              isGrayscale
+            });
+            convertedImages.push(item);
+            renderImageCard(item);
 
             processedUnits++;
             progressBar.style.width = Math.round((processedUnits / totalUnits) * 100) + '%';
           }
         }
 
-        document.getElementById('fileInfo').innerText = `📄 共处理 ${convertedImages.length} 张结果图`;
+        const upperExt = exportFormat.toUpperCase();
+        document.getElementById('fileInfo').innerText = `📄 共处理 ${convertedImages.length} 个文件（输出格式：${upperExt}）`;
+        document.getElementById('zipBtn').innerText = `📦 打包下载 ${upperExt} (ZIP)`;
         document.getElementById('actionBar').style.display = 'flex';
         showToast('处理并转换成功！');
       } catch (err) {
         console.error(err);
-        showToast('❌ 文件解析失败！');
+        showToast('❌ 文件解析失败，请检查文件格式！');
       } finally {
         setTimeout(() => {
           progressContainer.style.display = 'none';
@@ -247,35 +457,52 @@
       }
     }
 
-    function renderImageCard(label, dataUrl, imageName) {
+    function renderImageCard(item) {
       const grid = document.getElementById('imageGrid');
       const card = document.createElement('div');
       card.className = 'image-card';
-      const safeName = imageName.replace(/'/g, "\\'");
-      card.innerHTML = `
-        <div class="img-preview-box">
-          <img src="${dataUrl}" alt="${label}">
-        </div>
-        <div class="card-footer">
-          <span class="card-title" title="${label}">${label}</span>
-          <button class="dl-single-btn" onclick="downloadSingle('${dataUrl}', '${safeName}')">💾 下载 PNG</button>
-        </div>
-      `;
+
+      const previewBox = document.createElement('div');
+      previewBox.className = 'img-preview-box';
+      const img = document.createElement('img');
+      img.src = item.previewUrl;
+      img.alt = item.displayLabel;
+      previewBox.appendChild(img);
+
+      const footer = document.createElement('div');
+      footer.className = 'card-footer';
+
+      const title = document.createElement('span');
+      title.className = 'card-title';
+      title.title = item.displayLabel;
+      title.textContent = item.displayLabel;
+
+      const btn = document.createElement('button');
+      btn.className = 'dl-single-btn';
+      btn.textContent = `💾 下载 ${item.ext.toUpperCase()}`;
+      btn.onclick = () => downloadSingle(item.blob, item.name);
+
+      footer.appendChild(title);
+      footer.appendChild(btn);
+      card.appendChild(previewBox);
+      card.appendChild(footer);
       grid.appendChild(card);
     }
 
-    function downloadSingle(dataUrl, filename) {
+    function downloadSingle(blob, filename) {
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = dataUrl;
+      a.href = url;
       a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     async function downloadAllZip() {
       if (convertedImages.length === 0) return;
-      showToast('⏳ 正在打包图片...');
+      showToast('⏳ 正在打包文件...');
       const zip = new JSZip();
 
       convertedImages.forEach(item => {
@@ -286,7 +513,7 @@
       const zipUrl = URL.createObjectURL(content);
       const a = document.createElement('a');
       a.href = zipUrl;
-      a.download = `${currentBaseName}_图片包.zip`;
+      a.download = `${currentBaseName}_导出包.zip`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
