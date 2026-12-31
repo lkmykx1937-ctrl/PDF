@@ -18,6 +18,10 @@
     .controls-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .select-box { background: #0b1329; border: 1px solid #38bdf8; color: #e2e8f0; padding: 6px 10px; border-radius: 6px; font-size: 12.5px; outline: none; cursor: pointer; }
     .checkbox-label { font-size: 12.5px; color: #38bdf8; font-weight: bold; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: rgba(56, 189, 248, 0.1); padding: 5px 10px; border-radius: 6px; border: 1px solid #38bdf8; }
+    .format-group { display: inline-flex; background: #0b1329; border: 1px solid #38bdf8; border-radius: 6px; overflow: hidden; }
+    .format-btn { background: transparent; color: #94a3b8; border: none; padding: 6px 12px; font-size: 12.5px; font-weight: bold; cursor: pointer; transition: all 0.15s; }
+    .format-btn:hover { color: #e2e8f0; background: rgba(56, 189, 248, 0.12); }
+    .format-btn.active { background: #38bdf8; color: #0f172a; }
     .upload-area { border: 2px dashed #38bdf8; background: rgba(56, 189, 248, 0.05); border-radius: 10px; padding: 30px; text-align: center; cursor: pointer; transition: all 0.2s ease; margin-bottom: 16px; }
     .upload-area:hover { background: rgba(56, 189, 248, 0.12); border-color: #00f2fe; }
     .progress-bar-container { width: 100%; background: #0b1329; border-radius: 8px; height: 12px; overflow: hidden; margin-bottom: 16px; border: 1px solid #334155; display: none; }
@@ -29,7 +33,7 @@
     .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
     .image-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 10px; transition: transform 0.2s ease; }
     .image-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
-    .img-preview-box { width: 100%; background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0px; border-radius: 4px; padding: 6px; display: flex; align-items: center; justify-content: center; }
+    .img-preview-box { width: 100%; background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0px; border-radius: 4px; padding: 6px; display: flex; align-items: center; justify-content: center; min-height: 120px; }
     .image-card img { max-width: 100%; height: auto; display: block; }
     .card-footer { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #94a3b8; gap: 8px; }
     .card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -47,19 +51,19 @@
       </div>
       <div class="controls-group">
         <label class="checkbox-label">
-          <input type="checkbox" id="transparentToggle" checked onchange="reProcess()"> ✨ 扣除纯白背景
+          <input type="checkbox" id="transparentToggle" checked> ✨ 扣除纯白背景
         </label>
         <label class="checkbox-label" style="border-color: #a855f7; color: #c084fc; background: rgba(168, 85, 247, 0.1);">
-          <input type="checkbox" id="grayscaleToggle" checked onchange="reProcess()"> 🔘 转柔和灰度
+          <input type="checkbox" id="grayscaleToggle" checked> 🔘 转柔和灰度
         </label>
-        <label style="font-size: 12px; color: #94a3b8;">导出格式:</label>
-        <select id="exportFormatSelect" class="select-box" onchange="reProcess()">
-          <option value="png" selected>PNG (透明位图)</option>
-          <option value="svg">SVG (矢量/封装)</option>
-          <option value="ico">ICO (256x256 图标)</option>
-        </select>
+        <span style="font-size: 12px; color: #94a3b8;">导出格式:</span>
+        <div class="format-group" id="formatGroup">
+          <button type="button" class="format-btn active" data-format="png">PNG</button>
+          <button type="button" class="format-btn" data-format="svg">SVG</button>
+          <button type="button" class="format-btn" data-format="ico">ICO</button>
+        </div>
         <label style="font-size: 12px; color: #94a3b8;">清晰度/缩放:</label>
-        <select id="scaleSelect" class="select-box" onchange="reProcess()">
+        <select id="scaleSelect" class="select-box">
           <option value="1.0">原图 (1.0x)</option>
           <option value="1.5">标准 HD (1.5x)</option>
           <option value="2.0">高清 Ultra (2.0x)</option>
@@ -67,18 +71,18 @@
         </select>
       </div>
     </div>
-    <div class="upload-area" id="dropArea" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-area" id="dropArea">
       <div style="font-size: 36px; color: #38bdf8;">🛠️</div>
       <div style="font-size: 14px; font-weight: bold; margin-top: 8px;">点击或拖拽上传原理图 / PDF / SVG / PNG / JPG</div>
-      <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">支持单个 PDF 或多张图片/SVG 同时拖入，可自由导出 PNG / SVG / ICO！</div>
-      <input type="file" id="fileInput" accept="application/pdf,image/svg+xml,.svg,image/png,image/jpeg,image/webp,image/bmp" multiple style="display:none" onchange="handleFiles(this.files)">
+      <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;" id="uploadHint">当前导出格式：PNG — 支持 PDF / SVG / PNG / JPG 导入</div>
+      <input type="file" id="fileInput" accept="application/pdf,image/svg+xml,.svg,image/png,image/jpeg,image/webp,image/bmp" multiple style="display:none">
     </div>
     <div class="progress-bar-container" id="progressContainer">
       <div class="progress-bar" id="progressBar"></div>
     </div>
     <div class="action-bar" id="actionBar">
       <div class="file-info" id="fileInfo">已加载文件</div>
-      <button class="btn" id="zipBtn" onclick="downloadAllZip()">📦 打包下载 (ZIP)</button>
+      <button type="button" class="btn" id="zipBtn">📦 打包下载 PNG (ZIP)</button>
     </div>
     <div class="image-grid" id="imageGrid"></div>
   </div>
@@ -86,16 +90,59 @@
 
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
     let convertedImages = [];
     let currentBaseName = "converted";
     let currentFileList = [];
+    let currentExportFormat = "png"; // 'png' | 'svg' | 'ico'
 
     const dropArea = document.getElementById('dropArea');
+    const fileInput = document.getElementById('fileInput');
+    const transparentToggle = document.getElementById('transparentToggle');
+    const grayscaleToggle = document.getElementById('grayscaleToggle');
+    const scaleSelect = document.getElementById('scaleSelect');
+    const formatGroup = document.getElementById('formatGroup');
+    const uploadHint = document.getElementById('uploadHint');
+    const zipBtn = document.getElementById('zipBtn');
+
+    // 上传区点击与拖拽
+    dropArea.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFiles(e.target.files);
+    });
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(name => {
       dropArea.addEventListener(name, (e) => e.preventDefault(), false);
     });
     dropArea.addEventListener('drop', (e) => {
       if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+
+    // 参数变更
+    transparentToggle.addEventListener('change', reProcess);
+    grayscaleToggle.addEventListener('change', reProcess);
+    scaleSelect.addEventListener('change', reProcess);
+    zipBtn.addEventListener('click', downloadAllZip);
+
+    // 导出格式按钮切换（无论是否已上传文件都立即更新 UI）
+    formatGroup.addEventListener('click', (e) => {
+      const btn = e.target.closest('.format-btn');
+      if (!btn) return;
+      const nextFormat = btn.dataset.format;
+      if (!nextFormat) return;
+
+      currentExportFormat = nextFormat;
+      formatGroup.querySelectorAll('.format-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+
+      const upper = currentExportFormat.toUpperCase();
+      uploadHint.textContent = `当前导出格式：${upper} — 支持 PDF / SVG / PNG / JPG 导入`;
+      zipBtn.textContent = `📦 打包下载 ${upper} (ZIP)`;
+      showToast(`已切换导出格式为：${upper}`);
+
+      if (currentFileList.length > 0) {
+        reProcess();
+      }
     });
 
     function reProcess() {
@@ -108,7 +155,6 @@
       return file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
     }
 
-    // 统一的像素处理：扣纯白 + 转灰度
     function processCanvasPixels(context, width, height, isTransparent, isGrayscale) {
       const imgData = context.getImageData(0, 0, width, height);
       const data = imgData.data;
@@ -130,7 +176,6 @@
       context.putImageData(imgData, 0, 0);
     }
 
-    // 读取普通图片文件为 Image 对象
     function loadImageFromFile(file) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
@@ -147,7 +192,6 @@
       });
     }
 
-    // 解析 SVG 文本，补全宽高及命名空间，确保 Canvas 渲染不为空白
     function normalizeSvgText(svgText) {
       const parser = new DOMParser();
       const doc = parser.parseFromString(svgText, 'image/svg+xml');
@@ -179,11 +223,9 @@
       svgEl.setAttribute('width', w);
       svgEl.setAttribute('height', h);
 
-      const serializer = new XMLSerializer();
-      return { text: serializer.serializeToString(svgEl), width: w, height: h };
+      return { text: new XMLSerializer().serializeToString(svgEl), width: w, height: h };
     }
 
-    // 为纯矢量 SVG 附加可选的灰度滤镜
     function applyGrayscaleFilterToSvg(svgText, isGrayscale) {
       if (!isGrayscale) return svgText;
       const parser = new DOMParser();
@@ -219,7 +261,6 @@
       return new XMLSerializer().serializeToString(svgEl);
     }
 
-    // 将 SVG 文本加载为 Image 以便光栅化到 Canvas
     function loadImageFromSvgText(svgText) {
       return new Promise((resolve, reject) => {
         const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
@@ -237,14 +278,12 @@
       });
     }
 
-    // 将任意 Canvas 转为标准 256x256 PNG-in-ICO Blob
     async function canvasToIcoBlob(sourceCanvas, maxSize = 256) {
       const icoCanvas = document.createElement('canvas');
       icoCanvas.width = maxSize;
       icoCanvas.height = maxSize;
       const ctx = icoCanvas.getContext('2d');
 
-      // 等比缩放居中绘制，保留透明边距
       const ratio = Math.min(maxSize / sourceCanvas.width, maxSize / sourceCanvas.height);
       const drawW = Math.max(1, Math.round(sourceCanvas.width * ratio));
       const drawH = Math.max(1, Math.round(sourceCanvas.height * ratio));
@@ -253,33 +292,28 @@
       ctx.drawImage(sourceCanvas, offsetX, offsetY, drawW, drawH);
 
       const pngBlob = await new Promise(resolve => icoCanvas.toBlob(resolve, 'image/png'));
-      const pngBuffer = await pngBlob.arrayBuffer();
-      const pngBytes = new Uint8Array(pngBuffer);
+      const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
 
-      // 构建 ICO 文件头 (6 字节) + 目录项 (16 字节) + PNG 数据
       const icoBuffer = new ArrayBuffer(6 + 16 + pngBytes.length);
       const view = new DataView(icoBuffer);
 
-      // ICONDIR
-      view.setUint16(0, 0, true); // Reserved
-      view.setUint16(2, 1, true); // Type: 1 = ICO
-      view.setUint16(4, 1, true); // Count: 1 image
+      view.setUint16(0, 0, true);
+      view.setUint16(2, 1, true);
+      view.setUint16(4, 1, true);
 
-      // ICONDIRENTRY
-      view.setUint8(6, maxSize >= 256 ? 0 : maxSize);  // Width (0 表示 256)
-      view.setUint8(7, maxSize >= 256 ? 0 : maxSize);  // Height (0 表示 256)
-      view.setUint8(8, 0);   // Color palette
-      view.setUint8(9, 0);   // Reserved
-      view.setUint16(10, 1, true); // Color planes
-      view.setUint16(12, 32, true); // Bits per pixel
-      view.setUint32(14, pngBytes.length, true); // Image size
-      view.setUint32(18, 22, true); // Offset to image data
+      view.setUint8(6, maxSize >= 256 ? 0 : maxSize);
+      view.setUint8(7, maxSize >= 256 ? 0 : maxSize);
+      view.setUint8(8, 0);
+      view.setUint8(9, 0);
+      view.setUint16(10, 1, true);
+      view.setUint16(12, 32, true);
+      view.setUint32(14, pngBytes.length, true);
+      view.setUint32(18, 22, true);
 
       new Uint8Array(icoBuffer, 22).set(pngBytes);
       return new Blob([icoBuffer], { type: 'image/x-icon' });
     }
 
-    // 统一根据目标导出格式打包结果
     async function buildOutputItem({ canvas, fileBaseName, pageSuffix, displayLabel, exportFormat, rawSvgText, isGrayscale }) {
       const ext = exportFormat;
       const outName = `${fileBaseName}${pageSuffix}.${ext}`;
@@ -317,7 +351,6 @@
         return;
       }
 
-      // 释放旧的 Blob URL 防止内存泄漏
       convertedImages.forEach(item => {
         if (item.previewUrl && item.previewUrl.startsWith('blob:')) {
           URL.revokeObjectURL(item.previewUrl);
@@ -334,10 +367,10 @@
       progressContainer.style.display = 'block';
       progressBar.style.width = '0%';
 
-      const scale = parseFloat(document.getElementById('scaleSelect').value);
-      const isTransparent = document.getElementById('transparentToggle').checked;
-      const isGrayscale = document.getElementById('grayscaleToggle').checked;
-      const exportFormat = document.getElementById('exportFormatSelect').value;
+      const scale = parseFloat(scaleSelect.value);
+      const isTransparent = transparentToggle.checked;
+      const isGrayscale = grayscaleToggle.checked;
+      const exportFormat = currentExportFormat;
 
       currentBaseName = files.length === 1
         ? files[0].name.replace(/\.[^/.]+$/, "")
@@ -443,13 +476,13 @@
         }
 
         const upperExt = exportFormat.toUpperCase();
-        document.getElementById('fileInfo').innerText = `📄 共处理 ${convertedImages.length} 个文件（输出格式：${upperExt}）`;
-        document.getElementById('zipBtn').innerText = `📦 打包下载 ${upperExt} (ZIP)`;
+        document.getElementById('fileInfo').innerText = `📄 共处理 ${convertedImages.length} 个文件（当前导出：${upperExt}）`;
+        zipBtn.innerText = `📦 打包下载 ${upperExt} (ZIP)`;
         document.getElementById('actionBar').style.display = 'flex';
-        showToast('处理并转换成功！');
+        showToast(`处理完成！（格式：${upperExt}）`);
       } catch (err) {
         console.error(err);
-        showToast('❌ 文件解析失败，请检查文件格式！');
+        showToast('❌ 文件解析失败，请打开控制台查看详情');
       } finally {
         setTimeout(() => {
           progressContainer.style.display = 'none';
@@ -474,12 +507,13 @@
 
       const title = document.createElement('span');
       title.className = 'card-title';
-      title.title = item.displayLabel;
-      title.textContent = item.displayLabel;
+      title.title = item.name;
+      title.textContent = item.name;
 
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'dl-single-btn';
-      btn.textContent = `💾 下载 ${item.ext.toUpperCase()}`;
+      btn.textContent = `💾 下载 .${item.ext}`;
       btn.onclick = () => downloadSingle(item.blob, item.name);
 
       footer.appendChild(title);
@@ -513,7 +547,7 @@
       const zipUrl = URL.createObjectURL(content);
       const a = document.createElement('a');
       a.href = zipUrl;
-      a.download = `${currentBaseName}_导出包.zip`;
+      a.download = `${currentBaseName}_${currentExportFormat}_导出包.zip`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
