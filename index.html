@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDF 转透明灰度图/EDA 辅助工具</title>
+  <title>PDF / 图片转透明灰度图工具</title>
   <link rel="icon" type="image/png" href="https://spx-care.cc/favicon.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -31,8 +31,9 @@
     .image-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
     .img-preview-box { width: 100%; background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0px; border-radius: 4px; padding: 6px; }
     .image-card img { width: 100%; height: auto; display: block; }
-    .card-footer { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #94a3b8; }
-    .dl-single-btn { background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 11.5px; }
+    .card-footer { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #94a3b8; gap: 8px; }
+    .card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dl-single-btn { background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 11.5px; flex-shrink: 0; }
     .dl-single-btn:hover { background: #38bdf8; color: #0f172a; }
     .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); width: fit-content; max-width: 80vw; background: #00f2fe; color: #0f172a; padding: 6px 16px; border-radius: 20px; font-weight: bold; font-size: 12.5px; text-align: center; display: none; z-index: 10000; border: 1px solid #ffffff; white-space: nowrap; }
   </style>
@@ -42,7 +43,7 @@
     <div class="header-bar">
       <div class="brand-title">
         <img src="https://spx-care.cc/favicon.png" class="brand-logo" alt="logo" onerror="this.style.display='none'">
-        <h2>PDF 转透明灰度图控制台</h2>
+        <h2>PDF / 图片转透明灰度图控制台</h2>
       </div>
       <div class="controls-group">
         <label class="checkbox-label">
@@ -51,8 +52,9 @@
         <label class="checkbox-label" style="border-color: #a855f7; color: #c084fc; background: rgba(168, 85, 247, 0.1);">
           <input type="checkbox" id="grayscaleToggle" checked onchange="reProcess()"> 🔘 转柔和灰度（防眼花）
         </label>
-        <label style="font-size: 12px; color: #94a3b8;">清晰度:</label>
+        <label style="font-size: 12px; color: #94a3b8;">清晰度/缩放:</label>
         <select id="scaleSelect" class="select-box" onchange="reProcess()">
+          <option value="1.0">原图 (1.0x)</option>
           <option value="1.5">标准 HD (1.5x)</option>
           <option value="2.0">高清 Ultra (2.0x)</option>
           <option value="3.0" selected>极清 4K (3.0x)</option>
@@ -61,15 +63,15 @@
     </div>
     <div class="upload-area" id="dropArea" onclick="document.getElementById('fileInput').click()">
       <div style="font-size: 36px; color: #38bdf8;">🛠️</div>
-      <div style="font-size: 14px; font-weight: bold; margin-top: 8px;">点击或拖拽上传原理图/PDF (.pdf)</div>
-      <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">已开启“透明底+灰度算法”，切换右上角参数将实时重新计算展示！</div>
-      <input type="file" id="fileInput" accept="application/pdf" style="display:none" onchange="handleFile(this.files[0])">
+      <div style="font-size: 14px; font-weight: bold; margin-top: 8px;">点击或拖拽上传原理图 / PDF / PNG / JPG</div>
+      <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">支持单个 PDF 或多张图片同时拖入，切换右上角参数将实时重新计算展示！</div>
+      <input type="file" id="fileInput" accept="application/pdf,image/png,image/jpeg,image/webp,image/bmp" multiple style="display:none" onchange="handleFiles(this.files)">
     </div>
     <div class="progress-bar-container" id="progressContainer">
       <div class="progress-bar" id="progressBar"></div>
     </div>
     <div class="action-bar" id="actionBar">
-      <div class="file-info" id="fileInfo">已加载 PDF</div>
+      <div class="file-info" id="fileInfo">已加载文件</div>
       <button class="btn" id="zipBtn" onclick="downloadAllZip()">📦 打包下载透明灰度 PNG (ZIP)</button>
     </div>
     <div class="image-grid" id="imageGrid"></div>
@@ -78,32 +80,75 @@
 
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    let pdfDocument = null;
     let convertedImages = [];
-    let currentFileName = "converted";
-    let currentFileObj = null;
+    let currentBaseName = "converted";
+    let currentFileList = [];
 
     const dropArea = document.getElementById('dropArea');
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(name => {
       dropArea.addEventListener(name, (e) => e.preventDefault(), false);
     });
     dropArea.addEventListener('drop', (e) => {
-      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
     });
 
     function reProcess() {
-      if (currentFileObj) {
-        handleFile(currentFileObj);
+      if (currentFileList.length > 0) {
+        handleFiles(currentFileList);
       }
     }
 
-    async function handleFile(file) {
-      if (!file || file.type !== 'application/pdf') {
-        showToast('⚠️ 请上传有效的 PDF 文件！');
+    // 统一的像素处理：扣纯白 + 转灰度
+    function processCanvasPixels(context, width, height, isTransparent, isGrayscale) {
+      const imgData = context.getImageData(0, 0, width, height);
+      const data = imgData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        // 🎯 扣白判定：只有 RGB > 250 的纯白背景才扣掉，保护浅色文字/抗锯齿边缘
+        if (isTransparent && r > 250 && g > 250 && b > 250) {
+          data[i + 3] = 0;
+        } else if (isGrayscale) {
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          data[i] = gray;
+          data[i + 1] = gray;
+          data[i + 2] = gray;
+        }
+      }
+      context.putImageData(imgData, 0, 0);
+    }
+
+    // 读取单张图片文件为 Image 对象
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(f =>
+        f.type === 'application/pdf' || f.type.startsWith('image/')
+      );
+
+      if (files.length === 0) {
+        showToast('⚠️ 请上传有效的 PDF 或 PNG/JPG 图片！');
         return;
       }
-      currentFileObj = file;
-      currentFileName = file.name.replace(/\.[^/.]+$/, "");
+
+      currentFileList = files;
       convertedImages = [];
       document.getElementById('imageGrid').innerHTML = '';
       document.getElementById('actionBar').style.display = 'none';
@@ -113,68 +158,88 @@
       progressContainer.style.display = 'block';
       progressBar.style.width = '0%';
 
+      const scale = parseFloat(document.getElementById('scaleSelect').value);
+      const isTransparent = document.getElementById('transparentToggle').checked;
+      const isGrayscale = document.getElementById('grayscaleToggle').checked;
+      const format = 'image/png';
+
+      // 如果只有单个 PDF，沿用原文件名；多个文件则统一命名
+      currentBaseName = files.length === 1
+        ? files[0].name.replace(/\.[^/.]+$/, "")
+        : "批量处理图片";
+
       try {
-        const arrayBuffer = await file.arrayBuffer();
-        
-        pdfDocument = await pdfjsLib.getDocument({
-          data: arrayBuffer,
-          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
-          cMapPacked: true,
-        }).promise;
+        // 先判断第一个文件是不是 PDF（支持单 PDF 或多张图片混合/批量）
+        let totalUnits = files.length;
+        let processedUnits = 0;
 
-        const totalPages = pdfDocument.numPages;
-        const scale = parseFloat(document.getElementById('scaleSelect').value);
-        const isTransparent = document.getElementById('transparentToggle').checked;
-        const isGrayscale = document.getElementById('grayscaleToggle').checked;
-        const format = 'image/png';
+        for (const file of files) {
+          const fileBaseName = file.name.replace(/\.[^/.]+$/, "");
 
-        document.getElementById('fileInfo').innerText = `📄 ${file.name} (共 ${totalPages} 页)`;
+          if (file.type === 'application/pdf') {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdfDocument = await pdfjsLib.getDocument({
+              data: arrayBuffer,
+              cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+              cMapPacked: true,
+            }).promise;
 
-        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-          const page = await pdfDocument.getPage(pageNum);
-          const viewport = page.getViewport({ scale: scale });
-          const canvas = document.createElement('canvas');
-          const context = canvas.getContext('2d');
-          canvas.height = viewport.height;
-          canvas.width = viewport.width;
+            const totalPages = pdfDocument.numPages;
+            // 把 PDF 的页数算进总进度
+            totalUnits += (totalPages - 1);
 
-          await page.render({ canvasContext: context, viewport: viewport }).promise;
+            for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+              const page = await pdfDocument.getPage(pageNum);
+              const viewport = page.getViewport({ scale: scale });
+              const canvas = document.createElement('canvas');
+              const context = canvas.getContext('2d');
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
 
-          const imgData = context.getImageData(0, 0, canvas.width, canvas.height);
-          const data = imgData.data;
+              await page.render({ canvasContext: context, viewport: viewport }).promise;
+              processCanvasPixels(context, canvas.width, canvas.height, isTransparent, isGrayscale);
 
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
+              const dataUrl = canvas.toDataURL(format, 0.95);
+              const blob = await new Promise(resolve => canvas.toBlob(resolve, format, 0.95));
+              const outName = `${fileBaseName}_第${pageNum}页.png`;
+              const displayLabel = files.length > 1 ? `${fileBaseName} (P${pageNum})` : `第 ${pageNum} 页`;
 
-            // 🎯 扣白判定：只有 RGB > 250 的纯白背景才扣掉，保护浅色文字/抗锯齿边缘
-            if (isTransparent && r > 250 && g > 250 && b > 250) {
-              data[i + 3] = 0;
-            } else if (isGrayscale) {
-              const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-              data[i] = gray;
-              data[i + 1] = gray;
-              data[i + 2] = gray;
+              convertedImages.push({ name: outName, blob, dataUrl });
+              renderImageCard(displayLabel, dataUrl, outName);
+
+              processedUnits++;
+              progressBar.style.width = Math.round((processedUnits / totalUnits) * 100) + '%';
             }
+          } else if (file.type.startsWith('image/')) {
+            const img = await loadImageFromFile(file);
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+
+            // 按清晰度选项缩放（若图片本身很大，可切换右上角为 "原图 1.0x"）
+            canvas.width = Math.round(img.naturalWidth * scale);
+            canvas.height = Math.round(img.naturalHeight * scale);
+            context.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            processCanvasPixels(context, canvas.width, canvas.height, isTransparent, isGrayscale);
+
+            const dataUrl = canvas.toDataURL(format, 0.95);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, format, 0.95));
+            const outName = `${fileBaseName}_透明灰度.png`;
+
+            convertedImages.push({ name: outName, blob, dataUrl });
+            renderImageCard(file.name, dataUrl, outName);
+
+            processedUnits++;
+            progressBar.style.width = Math.round((processedUnits / totalUnits) * 100) + '%';
           }
-
-          context.putImageData(imgData, 0, 0);
-          const dataUrl = canvas.toDataURL(format, 0.95);
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, format, 0.95));
-
-          convertedImages.push({ pageNum, blob, dataUrl });
-          renderImageCard(pageNum, dataUrl);
-
-          const percent = Math.round((pageNum / totalPages) * 100);
-          progressBar.style.width = percent + '%';
         }
 
+        document.getElementById('fileInfo').innerText = `📄 共处理 ${convertedImages.length} 张结果图`;
         document.getElementById('actionBar').style.display = 'flex';
         showToast('处理并转换成功！');
       } catch (err) {
         console.error(err);
-        showToast('❌ 解析 PDF 失败！');
+        showToast('❌ 文件解析失败！');
       } finally {
         setTimeout(() => {
           progressContainer.style.display = 'none';
@@ -182,18 +247,18 @@
       }
     }
 
-    function renderImageCard(pageNum, dataUrl) {
+    function renderImageCard(label, dataUrl, imageName) {
       const grid = document.getElementById('imageGrid');
       const card = document.createElement('div');
       card.className = 'image-card';
-      const imageName = `${currentFileName}_第${pageNum}页.png`;
+      const safeName = imageName.replace(/'/g, "\\'");
       card.innerHTML = `
         <div class="img-preview-box">
-          <img src="${dataUrl}" alt="第 ${pageNum} 页">
+          <img src="${dataUrl}" alt="${label}">
         </div>
         <div class="card-footer">
-          <span>第 ${pageNum} 页</span>
-          <button class="dl-single-btn" onclick="downloadSingle('${dataUrl}', '${imageName}')">💾 下载 PNG</button>
+          <span class="card-title" title="${label}">${label}</span>
+          <button class="dl-single-btn" onclick="downloadSingle('${dataUrl}', '${safeName}')">💾 下载 PNG</button>
         </div>
       `;
       grid.appendChild(card);
@@ -214,15 +279,14 @@
       const zip = new JSZip();
 
       convertedImages.forEach(item => {
-        const imageName = `${currentFileName}_第${item.pageNum}页.png`;
-        zip.file(imageName, item.blob);
+        zip.file(item.name, item.blob);
       });
 
       const content = await zip.generateAsync({ type: 'blob' });
       const zipUrl = URL.createObjectURL(content);
       const a = document.createElement('a');
       a.href = zipUrl;
-      a.download = `${currentFileName}_图片包.zip`;
+      a.download = `${currentBaseName}_图片包.zip`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
